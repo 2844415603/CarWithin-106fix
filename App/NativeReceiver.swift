@@ -254,8 +254,8 @@ final class NativeReceiver {
                 candidate.serviceRegistrationUpdateHandler = { [weak self] change in
                     self?.log(CWL("Bonjour 注册状态：{1}", [String(describing: change)]))
                     switch change {
-                    case .added, .renamed: NativeReceiver.airPlayDiscoveryReady = true
-                    case .removed: NativeReceiver.airPlayDiscoveryReady = false
+                    case .add: NativeReceiver.airPlayDiscoveryReady = true
+                    case .remove: NativeReceiver.airPlayDiscoveryReady = false
                     @unknown default: NativeReceiver.airPlayDiscoveryReady = true
                     }
                 }
