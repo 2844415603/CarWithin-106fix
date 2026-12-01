@@ -30,12 +30,11 @@ enum CarPlayInfo {
         var view = area; var safe = area; safe["drawUIOutsideSafeArea"] = true; view["safeArea"] = safe
         let widthPhysical = config.widthPhysicalMM
         let heightPhysical = max(1, Int((Double(widthPhysical) * Double(config.height) / Double(config.width)).rounded()))
-        let display: [String: Any] = ["uuid": displayID, "type": 110, "maxFPS": sanitizedFPS(config.maxFPS),
+        let display: [String: Any] = ["uuid": displayID, "type": 110, "maxFPS": 30,
             "widthPixels": config.width, "heightPixels": config.height,
-            "widthPhysical": widthPhysical, "heightPhysical": heightPhysical,
-            "features": displayFeatureHighFidelityTouch | displayFeatureKnobs, "primaryInputDevice": 1,
+            "widthPhysical": 180, "heightPhysical": max(1, Int((180.0 * Double(config.height) / Double(config.width)).rounded())),
+            "features": 8, "primaryInputDevice": 1,
             // 0 = automatic; the live day/night state follows with setNightMode.
-            "uiAppearanceMode": 0, "uiAppearanceSetting": 0, "mapAppearanceMode": 0, "mapAppearanceSetting": 0,
             "viewAreas": [view], "initialViewArea": 0]
         let resource: [String: Any] = ["resourceID": 1, "transferType": 1, "transferPriority": 100,
             "takeConstraint": 100, "borrowConstraint": 100, "unborrowConstraint": 100]
@@ -44,24 +43,20 @@ enum CarPlayInfo {
         let modes: [String: Any] = ["resources": resources, "appStates": [
             ["appStateID": 2, "state": false], ["appStateID": 1, "speechMode": -1], ["appStateID": 3, "state": false]]]
         let hidDevices = [
-            hidDevice(HID.touch, name: CWL("CarWithin 触控屏"), descriptor: touchDescriptor(width: config.width, height: config.height)),
-            hidDevice(HID.knob, name: CWL("CarWithin 旋钮"), descriptor: knobDescriptor),
-            hidDevice(HID.media, name: CWL("CarWithin 多媒体键"), descriptor: mediaDescriptor),
-            hidDevice(HID.telephony, name: CWL("CarWithin 电话键"), descriptor: telephonyDescriptor)
+            hidDevice(HID.touch, name: "TDS Car Kit Touchscreen", descriptor: touchDescriptor(width: config.width, height: config.height))
         ]
         var info: [String: Any] = ["sourceVersion": "509.11", "features": NSNumber(value: features(audio: config.audioEnabled)), "statusFlags": 4,
-            "model": "CarWithin1,1", "manufacturer": "CarWithin", "deviceID": config.deviceID,
+            "model": "TDSCarKit1,1", "manufacturer": "TDS Car Kit", "deviceID": config.deviceID,
             "bluetoothIDs": [config.deviceID], "name": config.name, "rightHandDrive": config.rightHandDrive,
             "keepAliveLowPower": false, "keepAliveSendStatsAsBody": false, "modes": modes,
-            "extendedFeatures": ["vocoderInfo", "enhancedRequestCarUI"],
             "displays": [display], "hidDevices": hidDevices]
         if config.videoCodec == .h265 { info["hevcInfo"] = [String: Any]() }
-        if let icon = config.oemIconPNG, let size = vehicleButtonSize(in: config) {
-            // The car button on the CarPlay home screen; tapping it sends requestUI.
-            info["oemIconVisible"] = true
-            info["oemIconLabel"] = config.oemIconLabel
-            info["oemIcons"] = [["imageData": icon, "widthPixels": size, "heightPixels": size, "prerendered": true] as [String: Any]]
-        }
+//         if let icon = config.oemIconPNG, let size = vehicleButtonSize(in: config) {
+//             // The car button on the CarPlay home screen; tapping it sends requestUI.
+//             info["oemIconVisible"] = true
+//             info["oemIconLabel"] = config.oemIconLabel
+//             info["oemIcons"] = [["imageData": icon, "widthPixels": size, "heightPixels": size, "prerendered": true] as [String: Any]]
+//         }
         if config.audioEnabled {
             // Wireless CarPlay requires a compressed codec for every interactive
             // voice/alternate category, even when only music is currently playing.
