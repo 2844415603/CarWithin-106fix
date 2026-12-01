@@ -974,9 +974,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         if let cfmoto = cfmotoProfile {
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
-            // 按偶数对齐：H.264 4:2:0 不接受 515 这样的奇数高度。
-            return DisplayPlan(width: cfmoto.encodeWidth, height: cfmoto.encodeHeight,
-                               fps: cfmoto.sourceFPS, codec: .h264, iconWidthMM: icon)
+            // iOS 16.x 只对「与内置屏同尺寸」的虚拟屏推 Screen 流；按 800x386 申请会被判非车机屏、
+            // 连 Video Stream 都不配置。所以 CarPlay 侧始终申请本机原生画布，
+            // 再由 CfmotoOutput.fittedImage 等比缩放进 800x386 / 1024x515 推给仪表。
+            let canvas = ReceiverConfiguration.nativeCanvas
+            return DisplayPlan(width: canvas.width, height: canvas.height,
+                               fps: 30, codec: .h264, iconWidthMM: icon)
         }
         if let profile = outputMode.zeehoProfile {
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
