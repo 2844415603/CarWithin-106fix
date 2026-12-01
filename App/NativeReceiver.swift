@@ -4,6 +4,8 @@ import CoreGraphics
 
 /// All listener/session state is confined to queue. UI callbacks are always main-thread.
 final class NativeReceiver {
+    /// Bonjour `_airplay._tcp` 是否已真正注册进 mDNS；iOS 的 FigRouteDiscoverer 只有在注册之后才能发现本接收端。
+    static var airPlayDiscoveryReady = false
     private let queue = DispatchQueue(label: "TDSCarKit.receiver")
     private var listener: NWListener?
     private var connections: [UUID: NWConnection] = [:]
@@ -249,7 +251,14 @@ final class NativeReceiver {
                     "flags": "0x4", "model": "TDSCarKit1,1", "srcvers": "509.11", "protovers": "1.1",
                     "pi": airPlayIdentity.identifier, "pk": airPlayIdentity.signingKey.publicKey.rawRepresentation.map { String(format: "%02x", $0) }.joined()]
                 candidate.service = NWListener.Service(name: configuration.name, type: "_airplay._tcp", txtRecord: NWTXTRecord(txt))
-                candidate.serviceRegistrationUpdateHandler = { [weak self] change in self?.log(CWL("Bonjour 注册状态：{1}", [String(describing: change)])) }
+                candidate.serviceRegistrationUpdateHandler = { [weak self] change in
+                    self?.log(CWL("Bonjour 注册状态：{1}", [String(describing: change)]))
+                    switch change {
+                    case .added, .renamed: NativeReceiver.airPlayDiscoveryReady = true
+                    case .removed: NativeReceiver.airPlayDiscoveryReady = false
+                    @unknown default: NativeReceiver.airPlayDiscoveryReady = true
+                    }
+                }
             }
             listener = candidate
             candidate.stateUpdateHandler = { [weak self, weak candidate] state in
