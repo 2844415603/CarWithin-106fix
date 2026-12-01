@@ -61,6 +61,24 @@ final class SameDeviceProbe {
         controlConnected = true
         stage(CWL("CarPlay 控制连接已建立，正在协商会话"))
     }
+
+    /// iOS 侧 FigRouteDiscoverer 依赖 mDNS 结果：Bonjour 尚未注册完成时发 0x4301，请求会被丢弃且不再重试成功。
+    /// 这里等注册完成（最多 4 秒）再发，避免「刚启动就点启动」必失败。
+    private func requestSessionWhenDiscoverable(_ configuration: ReceiverConfiguration) {
+        let run = generation
+        func attempt(_ n: Int) {
+            guard active, generation == run else { return }
+            if NativeReceiver.airPlayDiscoveryReady || n >= 16 {
+                if n >= 16 { onLog?(CWL("Bonjour 尚未就绪，仍尝试请求 CarPlay 会话")) }
+                do { try requestSession(configuration) }
+                catch { finish(CWL("会话请求失败：{1}", [String(describing: error)])) }
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { attempt(n + 1) }
+        }
+        attempt(0)
+    }
+
     private func requestSession(_ configuration: ReceiverConfiguration) throws {
         let wifi = try AccessoryMessages.WiFi(ssid: configuration.ssid, password: configuration.password, channel: configuration.wifiChannel)
         try send(AccessoryMessages.startSession(address: configuration.address, port: configuration.port,
@@ -136,10 +154,10 @@ final class SameDeviceProbe {
                 }
             }
             if controlConnected || (!expectsLocalControl && requested) { return }
-            try requestSession(configuration)
+            requestSessionWhenDiscoverable(configuration)
             if !requested && expectsLocalControl {
                 let run = generation
-                for delay in [3.0, 6.0, 9.0] {
+                for delay in [3.0, 6.0, 9.0, 12.0, 15.0] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                         guard let self, self.active, self.generation == run, !self.controlConnected else { return }
                         do { try self.requestSession(configuration) }
