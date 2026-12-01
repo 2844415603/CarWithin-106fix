@@ -64,6 +64,8 @@ public final class PairSetup {
     private var key: SymmetricKey?
     private var expectedState: UInt8 = 1
     public private(set) var complete = false
+    /// iOS 16.x 在已配对控制端上会只跑到 M4（不发明文身份 M5），此时 SRP 已通过、身份可沿用旧记录。
+    public private(set) var srpComplete = false
     public init(identifier: String, signingKey: Curve25519.Signing.PrivateKey,
                 save: @escaping (String, Data) throws -> Void) {
         self.identifier = Data(identifier.utf8); self.signingKey = signingKey; self.save = save
@@ -86,7 +88,7 @@ public final class PairSetup {
                     throw ProtocolError.malformed("missing SRP proof")
                 }
                 let result = try srp.verify(publicKey: peer, proof: proof)
-                key = result.key; self.srp = nil; expectedState = 5
+                key = result.key; self.srp = nil; expectedState = 5; srpComplete = true
                 return TLV8.encode([(6, Data([4])), (4, result.proof)])
             case 5:
                 guard let key, let encrypted = fields[5], encrypted.count >= 16 else {
