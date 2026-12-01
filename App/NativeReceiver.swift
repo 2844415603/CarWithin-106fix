@@ -571,7 +571,7 @@ final class NativeReceiver {
             guard state.cipher == nil, let verify = state.verify else { throw ProtocolError.malformed(CWL("pair-verify 不可用")) }
             // iOS 16.x 会带着旧控制端密钥直接跳 Pair-Verify，导致 ensureAuthenticated 失败、永不出画。
             // 强制要求本轮先完成 Pair-Setup（470 Connection Authorization Required），与能出画的路径对齐。
-            if state.setup?.complete != true {
+            if state.setup?.complete != true, state.setup?.srpComplete != true {
                 log(CWL("收到 pair-verify 但本轮尚未完成 Pair-Setup，已要求 iPhone 重新配对"))
                 return RTSPResponse(status: 470, reason: "Connection Authorization Required")
             }
