@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Darwin
 import Security
 
@@ -75,6 +76,14 @@ struct ReceiverConfiguration {
         Resolution(label: "2K", width: 2560, height: 1440),
         Resolution(label: "4K", width: 2796, height: 1290)
     ]
+    /// 本机主屏像素尺寸（竖屏宽 x 高），用于「原生画布」申请 CarPlay 屏幕流。
+    static var nativeCanvas: (width: Int, height: Int) {
+        let b = UIScreen.main.nativeBounds
+        let w = Int(b.width.rounded()), h = Int(b.height.rounded())
+        guard w > 0, h > 0 else { return (2796, 1290) }
+        return w >= h ? (w, h) : (h, w)
+    }
+
     static let defaultResolutionIndex = 4
 
     struct AspectRatio {
