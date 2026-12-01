@@ -75,7 +75,7 @@ struct ReceiverConfiguration {
         Resolution(label: "2K", width: 2560, height: 1440),
         Resolution(label: "4K", width: 2796, height: 1290)
     ]
-    static let defaultResolutionIndex = 1
+    static let defaultResolutionIndex = 4
 
     struct AspectRatio {
         let width: Int
