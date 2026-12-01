@@ -1,0 +1,57 @@
+name: Build CarWithin 1.0.6 (ios16fix, unsigned IPA)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage accessory identity from the official IPA
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o official.ipa \
+            https://github.com/xmz28/CarWithin/releases/download/v1.0.6/CarWithin-1.0.6-unsigned.ipa
+          unzip -q -o official.ipa -d official
+          ls -la official/Payload/TDSCarKit.app/ | head -40
+          mkdir -p App/BundledIdentity
+          cp official/Payload/TDSCarKit.app/certificate.p7b App/BundledIdentity/
+          cp official/Payload/TDSCarKit.app/leaf.cer        App/BundledIdentity/
+          cp official/Payload/TDSCarKit.app/private.x963    App/BundledIdentity/
+          rm -rf official official.ipa
+
+      - name: Generate Xcode project
+        run: python3 Tools/generate_project.py
+
+      - name: Build (no code signing)
+        run: |
+          xcodebuild \
+            -project TDSCarKit.xcodeproj \
+            -scheme TDSCarKit \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$APP"
+          echo "APP=$APP"
+          cp App/BundledIdentity/* "$APP"/ 2>/dev/null || true
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry CarWithin-1.0.6-ios16fix-unsigned.ipa Payload
+          shasum -a 256 CarWithin-1.0.6-ios16fix-unsigned.ipa
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/*.app/Info.plist || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarWithin-106fix-ipa
+          path: CarWithin-1.0.6-ios16fix-unsigned.ipa
+          if-no-files-found: error
